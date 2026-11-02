@@ -3,9 +3,36 @@ ZoomCharts javascript library.
 Copyright 2014-2026, SIA Data Visualization Software Lab. All rights reserved.
 http://zoomcharts.com
 
-Version 1.21.21
+Version 1.21.22
 
 ====== Changelog ===========================
+
+Version 1.21.22 (2026-11-02)
+
+All Charts:
+* Tighter application of borderRadius on labels
+* Fix word wrapping in thin labels with explicit line breaks
+
+PieChart:
+* Fix info popup background color in dark theme
+
+GeoChart:
+* Pies on nodes follow normal draw order
+
+NetChart:
+* Fix text node text offset in some cases
+* Add initial support for application-defined node clusters in the dynamic layout
+
+FacetChart:
+* Fix labels with non-zero drawOrder being in the wrong position in horizontal mode
+
+FacetChart/TimeChart:
+* Comment marker tooltips can supply custom HTML via comments.markerTooltipContentsFunction
+* Annotation markers support data points in column, line, area, and disconnected-step series
+* Annotation range and category markers default to the top-left of their annotated area
+* Fix label marker placement getting out of sync
+
+--------------------------------------------
 
 Version 1.21.21 (2026-10-01)
 

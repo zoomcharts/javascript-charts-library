@@ -1,4 +1,4 @@
-/** TypeScript definition file for ZoomCharts 1.21.21 */
+/** TypeScript definition file for ZoomCharts 1.21.22 */
 
 declare module ZoomCharts.Configuration {
     /* tslint:disable */
@@ -272,6 +272,7 @@ declare module ZoomCharts.Configuration {
     }
     export interface BaseLabelTagParserResult {
         breaks: Array<number>;
+        fitSizing?: boolean;
         maxLines: number;
         sourceFont: string;
         sourceText: string;
@@ -334,9 +335,10 @@ declare module ZoomCharts.Configuration {
         take away from its text. A label that must fit its text between both
         of its sides therefore needs twice this. */
         borderRadiusInset(borderRadius: number, halfHeight: number, padding: number): number;
-        /** Exact-geometry counterpart to borderRadiusInset. `padding` is the
-        label's total padding, which both sets how far the text sits from the
-        box edge and supplies part of the clearance the corner needs. */
+        /** Clearance for a rectangle inside an ideal rounded boundary.
+        Padding is measured from that boundary, after accounting for any
+        stroke. The circle equation gives the horizontal intrusion at the
+        text's top/bottom edge; padding already supplies part of it. */
         borderRadiusInsetExact(borderRadius: number, halfHeight: number, padding: number): number;
         /** places label */
         fitLabelInLines(g: CanvasRenderingContext2D, label: BaseLabel, x: number, y: number, align: string, noSpaceAlign: string, leftRightFromXY: (x: number, y: number) => [number, number]): number;
@@ -345,6 +347,10 @@ declare module ZoomCharts.Configuration {
         fitLabelInRect(g: CanvasRenderingContext2D, label: BaseLabel, locationFromHeight: BaseLabelLocationDelegate, storePosition?: boolean): number;
         fitLabelInRectWithDetails(g: CanvasRenderingContext2D, label: BaseLabel, locationFromHeight: BaseLabelLocationDelegate, storePosition?: boolean, forceAlign?: "center" | "right" | "left", preserveLeadingWhitespace?: boolean): BaseLabelFitInRectResult;
         getAvailableWidth(label: BaseLabel, locationFromHeight: BaseLabelLocationDelegate): number;
+        /** Uses the inside of the painted stroke as the content boundary.
+        The path is inset by half the stroke and its radius is capped by
+        that path's height; the inner arc loses the other half-stroke. */
+        getCornerInset(style: BaseSettingsLabelStyle, halfHeight: number): number;
         /** Format full or partial multi line label text based on available space. It will add
         elipsis to any row if it does not fit in available space. */
         getFormatedText(g: CanvasRenderingContext2D, label: BaseLabel, availableWidth: number, availableHeight: number, locationFromHeight: BaseLabelLocationDelegate2, defaultLabelText: string): void;
@@ -360,7 +366,7 @@ declare module ZoomCharts.Configuration {
                 rowWidths: Array<number>;
             };
         styleTagParser(g: CanvasRenderingContext2D, label: BaseLabel, preserveLeadingWhitespace?: boolean): BaseLabelTagParserResult;
-        styleTagParser2(g: CanvasRenderingContext2D, text: string, textStyle: BaseSettingsTextStyle, preserveLeadingWhitespace?: boolean): BaseLabelTagParserResult;
+        styleTagParser2(g: CanvasRenderingContext2D, text: string, textStyle: BaseSettingsTextStyle, preserveLeadingWhitespace?: boolean, fitSizing?: boolean): BaseLabelTagParserResult;
         /** Calculates the total padding of the given label that includes the border width. */
         totalPadding(style: BaseSettingsLabelStyle): number;
     }
@@ -903,6 +909,11 @@ declare module ZoomCharts.Configuration {
         backgroundStyle?: BaseSettingsBackgroundStyle;
         /** Radius of item border. Similar to CSS border radius property. Zero radius will show a rectangle */
         borderRadius?: number;
+        /** How rounded backgrounds reserve space around content.
+        "legacy" adds a fixed radius allowance. "fit" uses padding first,
+        then adds horizontal space to keep the content rectangle inside
+        the rounded background and its border. This can change wrapping. */
+        borderRadiusSizing?: "legacy" | "fit";
         /** Controls the order the label is drawn in if the label supports
         configurable draw order. Lower numbers are always drawn before later
         numbers, and any non-zero drawOrder is always drawn after other chart
@@ -2097,6 +2108,11 @@ declare module ZoomCharts.Configuration {
             /** ID should be `null` because the charts layer does not retrieve data this way. */
             id?: string;
         };
+        /** Controls whether nested charts are drawn above the scene or in their
+        associated item node's order. "withNode" is supported for PieCharts
+        on items layers: the pie is after the node body and before its label
+        and foreground items. */
+        drawOrder?: "aboveChart" | "withNode";
         /** The settings that will be passed to each nested chart. Note that if `settingsFunction` is also specified, these
         settings will not be used and `settingsFunction` will be called instead. */
         settings?: TimeChartSettings | PieChartSettings | FacetChartSettings;
@@ -2417,7 +2433,11 @@ declare module ZoomCharts.Configuration {
             /** Image of the node, if any. */
             image: HTMLCanvasElement | HTMLImageElement, 
             /** Whether or not to paint details (image, label). When the node is zoomed out far enough, the details aren't painted. */
-            paintDetails: boolean) => void;
+            paintDetails: boolean, 
+            /** Optional insertion point for content registered between the
+            custom shape body and its details. Call paintNodeChart() at the
+            desired point while rendering the custom shape. */
+            nodeChartPainter: ItemsChartSettingsCustomShapeNodeChartPainter) => void;
         /** Function to render the selection shape for custom shape in canvas 2d context.
         The function will be called in the context of the appropriate INode (i.e. "this"=INode). */
         paintSelection?: (
@@ -2431,6 +2451,10 @@ declare module ZoomCharts.Configuration {
             hWidth: number, 
             /** Half of the height of the node */
             hHeight: number) => void;
+    }
+    export interface ItemsChartSettingsCustomShapeNodeChartPainter {
+        /** Paints the content associated with the node at this insertion point. */
+        paintNodeChart?: () => void;
     }
     export interface ItemsChartSettingsData extends BaseSettingsData {
         /** Count of caching items including only links and nodes. */
@@ -2902,7 +2926,7 @@ declare module ZoomCharts.Configuration {
         /** Specifies how the image should be aligned. Currently only applies in verticalrecttext mode. */
         imageAlign?: "center" | "right" | "left";
         /** Specifies the image cropping method. Valid values are `false` (disable cropping), `true` (default cropping mode), `"crop"`, `"letterbox"` and `"fit"`. */
-        imageCropping?: "fit" | boolean | "crop" | "letterbox";
+        imageCropping?: "letterbox" | boolean | "fit" | "crop";
         /** How much padding is around the image. Currently only applies in verticalrecttext mode. */
         imagePadding?: number;
         /** The size of the image relative to the node size. 1.0 is directly proportional to the node radius. Currently only applies in verticalrecttext mode. */
@@ -3042,6 +3066,15 @@ declare module ZoomCharts.Configuration {
         /** Target item context (timestamp / series / facet item, etc.). */
         context: any;
         placement: LinearChartCommentPlacementInfo;
+    }
+    /** Arguments for {@link SettingsComments.markerTooltipContentsFunction}. */
+    export interface LinearChartCommentMarkerTooltipContentsArguments {
+        chart: any;
+        comment: LinearChartSettingsComment;
+        /** Target item context (timestamp / series / facet item, etc.). */
+        context: any;
+        secondaryText: string;
+        text: string;
     }
     export interface LinearChartCommentPanelItem {
         comment: LinearChartSettingsComment;
@@ -3315,6 +3348,10 @@ declare module ZoomCharts.Configuration {
         this overrides iconMarkerAlign, iconMarkerPosition, and the series id
         fields. */
         iconMarkerOffset?: LinearChartSettingsCommentRelativePoint;
+        /** When set (and {@link iconMarkerOffset} is unset), centers the marker
+        on the raw data-point coordinate of this series. This takes
+        precedence over align/position settings. */
+        iconMarkerPointSeriesId?: string;
         iconMarkerPosition?: "default" | "top" | "bottom";
         /** When set (and {@link iconMarkerOffset} is unset),
         {@link iconMarkerPosition} is applied to this series' Y bounds instead
@@ -3482,10 +3519,18 @@ declare module ZoomCharts.Configuration {
         iconMarkerPosition?: "default" | "top" | "bottom";
         /** How chart comment markers resolve overlaps with each other.
         - `default`: bottom markers use `moveup`, top markers use `movedown`,
-           and markers with {@link SettingsComment.iconMarkerOffset} keep an
-           exact position (`none`).
+           and markers with {@link SettingsComment.iconMarkerOffset} or
+           {@link SettingsComment.iconMarkerPointSeriesId} keep an exact
+           position (`none`).
         - `none`: markers always draw at their layout position (may overlap). */
         markerOverlap?: "default" | "none";
+        /** Optional callback that replaces the marker tooltip body.
+        Return `null` or `undefined` to keep the default primary and
+        secondary text. Return `""` to hide the tooltip. A string is
+        inserted with the same rules as info-popup contents: escaped when
+        {@link Base.SettingsAdvanced.strictEscaping} is true, otherwise
+        treated as HTML. An {@link HTMLElement} is appended as a DOM node. */
+        markerTooltipContentsFunction?: (args: LinearChartCommentMarkerTooltipContentsArguments) => string | HTMLElement;
         /** Preferred side for comment marker tooltips.
         Falls back to the opposite side when the preferred side does not fit
         in the chart area.
@@ -4513,6 +4558,18 @@ declare module ZoomCharts.Configuration {
         /** Whether to show the zoom slider control. */
         zoomControl?: boolean;
     }
+    /** Settings for application-defined clusters in the dynamic layout. */
+    export interface NetChartClusteringSettings {
+        /** Multiplier applied to the layout force of links whose endpoints are
+        in different clusters. This does not affect link rendering. */
+        crossClusterLinkStrength?: number;
+        /** Whether cluster-aware layout is enabled. Nodes are assigned with the
+        `cluster` property in their data. */
+        enabled?: boolean;
+        /** Strength of the force that keeps nodes near the center of their
+        cluster. Setting this to 0 disables cluster cohesion. */
+        strength?: number;
+    }
     /** Settings for gravity in the dynamic layout */
     export interface NetChartGravitySettings {
         /** The object affected by the gravity effect in the dynamic layout. */
@@ -4549,6 +4606,9 @@ declare module ZoomCharts.Configuration {
     export interface NetChartDataObjectLink extends ItemsChartDataObjectLink {
     }
     export interface NetChartDataObjectNode extends ItemsChartDataObjectNode {
+        /** Identifies the cluster that the dynamic layout should keep this node in.
+        Nodes with the same non-empty value are laid out as one cluster. */
+        cluster?: string;
         /** Whether the node is initially locked in place at the (x;y) coordinates. Used for all except static layouts. */
         locked?: boolean;
         /** Initial X coordinate, used for static layout. */
@@ -4800,6 +4860,8 @@ declare module ZoomCharts.Configuration {
         /** For hierarchy layout, whether to attempt to center nodes under their
         parent */
         centerNodes?: boolean;
+        /** Settings for application-defined clusters in the dynamic layout. */
+        clustering?: NetChartClusteringSettings;
         /** Whether to perform global layout on network changes. Use it for better node placement at the cost of chart slowdown on network changes. */
         globalLayoutOnChanges?: boolean;
         /** For dynamic layout, settings for gravity that pulls all nodes together. */

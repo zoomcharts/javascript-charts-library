@@ -3,9 +3,51 @@ ZoomCharts javascript library.
 Copyright 2014-2026, SIA Data Visualization Software Lab. All rights reserved.
 http://zoomcharts.com
 
-Version 1.21.22
+Version 1.21.23
 
 ====== Changelog ===========================
+
+Version 1.21.23 (2026-12-04)
+
+All Charts:
+* Add describeView API for AI/LLM integration
+* Update dark mode toolbar colors
+* Shorten oversized inline legend labels
+* Fix inline legends oscillating in size during chart layout
+* Add legend.showPartialEntries to show and shorten partially visible entries
+* Fix shortening of partially visible inline legend entries at both edges
+* Add legend.maxWidth, maxWidthFraction, maxHeight and maxHeightFraction
+  to limit inline legend size
+
+NetChart:
+* Add opt-in interaction.panning.wheel for wheel / trackpad panning
+* Support Safari trackpad pinch gestures when wheel panning is enabled
+
+GeoChart:
+* Paint foreground shape labels after all shape bodies in their layer
+* Support shape item label overlapStrategy, including skip to hide overlapping labels
+
+FacetChart:
+* Improve performance with large facetItemWindowMargin
+* Add categoryLabels placement beside column/bar groups, independent
+  of value and total labels, with text fitting and category-label interactions
+
+FacetChart/TimeChart:
+* Include canvas annotation endpoints when navigating from the annotations panel
+* Add value axis title position: "center" to center outside titles between
+  tick labels and the far panel edge
+* Hide the comments toolbar menu when comments are disabled
+* Add comments.minMarkerSize to keep comment markers visible in narrow data buckets
+* Keep the annotation editor open when editing from the pane without a visible
+  chart anchor
+
+TimeChart:
+* Preserve the annotation's display unit when the first panel click needs to pan
+* Fix data-point annotation placement when the visible range has lead points
+* Add value axis title marginNear and marginFar settings for independent spacing
+  toward and away from tick labels, falling back to the existing margin setting
+
+--------------------------------------------
 
 Version 1.21.22 (2026-11-02)
 

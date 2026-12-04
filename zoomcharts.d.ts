@@ -1,8 +1,165 @@
-/** TypeScript definition file for ZoomCharts 1.21.22 */
+/** TypeScript definition file for ZoomCharts 1.21.23 */
 
 declare module ZoomCharts.Configuration {
     /* tslint:disable */
 
+    /** A value axis relevant to the current view. */
+    export interface ChartViewAxis {
+        enabled: boolean;
+        id: string;
+        logScale?: boolean;
+        position?: string;
+    }
+    /** A category represented by the active PieChart view. */
+    export interface ChartViewCategory {
+        id: string;
+        name?: string;
+        synthetic: boolean;
+        visible: boolean;
+    }
+    /** An effective visibility state for a configured item class. */
+    export interface ChartViewClass {
+        id: string;
+        kind: "node" | "link";
+        name?: string;
+        shownInLegend: boolean;
+        visible: boolean;
+    }
+    /** Bounded summary of data represented by the current view. */
+    export interface ChartViewDataSummary {
+        aggregated?: boolean;
+        itemCount: number;
+        linkCount?: number;
+        mode: "summary";
+        nodeCount?: number;
+        /** The population represented by the summary. */
+        population: "displayed" | "graph";
+        series?: Array<ChartViewSeriesSummary>;
+    }
+    /** A versioned, JSON-compatible description of the current semantic chart
+    view. It contains no live chart or data object references. */
+    export interface ChartViewDescription {
+        chartType: "PieChart" | "TimeChart" | "FacetChart" | "NetChart" | "GeoChart";
+        data?: ChartViewDataSummary | ChartViewVisibleData;
+        /** Monotonically increasing within one chart instance. */
+        revision: number;
+        schemaVersion: "1.0";
+        selection?: ChartViewSelection;
+        status: ChartViewStatus;
+        structure?: ChartViewStructure;
+        view: ChartViewState;
+    }
+    /** Observable configuration state of a chart filter. */
+    export interface ChartViewFilter {
+        active: boolean;
+        descriptionAvailable: boolean;
+        id: string;
+    }
+    /** A stable reference to a selected chart object. */
+    export interface ChartViewItemReference {
+        id: string;
+        kind: "slice" | "facetItem" | "node" | "link" | "shape";
+    }
+    /** Normalized selection state. */
+    export interface ChartViewSelection {
+        /** Start of a selected time range, as a Unix timestamp in milliseconds. */
+        from?: number;
+        items?: Array<ChartViewItemReference>;
+        /** End of a selected time range, as a Unix timestamp in milliseconds. */
+        to?: number;
+    }
+    /** A series that contributes to, or is configured for, the current view. */
+    export interface ChartViewSeries {
+        id: string;
+        invisible?: boolean;
+        name?: string;
+        shownInLegend?: boolean;
+        type?: string;
+        unitName?: string;
+        valueAxisId?: string;
+        visible: boolean;
+    }
+    /** Summary statistics for one displayed numeric series. */
+    export interface ChartViewSeriesSummary {
+        count: number;
+        id: string;
+        max?: number;
+        min?: number;
+        sum?: number;
+    }
+    /** The current navigation portion of a chart view. */
+    export interface ChartViewState {
+        navigation: PieChartViewNavigation | TimeChartViewNavigation | FacetChartViewNavigation | NetChartViewNavigation | GeoChartViewNavigation;
+    }
+    /** Current chart lifecycle state associated with a view description. */
+    export interface ChartViewStatus {
+        animating: boolean;
+        dataComplete?: boolean;
+        loading: boolean;
+        ready: boolean;
+    }
+    /** Structural state that affects interpretation of the current view. */
+    export interface ChartViewStructure {
+        axes?: Array<ChartViewAxis>;
+        categories?: Array<ChartViewCategory>;
+        classes?: Array<ChartViewClass>;
+        filters?: Array<ChartViewFilter>;
+        legendEnabled?: boolean;
+        series?: Array<ChartViewSeries>;
+    }
+    /** A bounded list of safe semantic projections of current chart marks. */
+    export interface ChartViewVisibleData {
+        itemCount: number;
+        items: Array<ChartViewVisibleItem>;
+        mode: "visible";
+        population: "displayed" | "graph";
+        returnedCount: number;
+        truncated: boolean;
+        truncationReason?: "maxItems";
+    }
+    /** A safe semantic projection of one mark represented by the current view. */
+    export interface ChartViewVisibleItem {
+        aggregated?: boolean;
+        classes?: Array<string>;
+        expanded?: boolean;
+        focused?: boolean;
+        from?: number;
+        id: string;
+        inViewport?: boolean;
+        invisible?: boolean;
+        kind: "time" | "slice" | "facetItem" | "node" | "link" | "shape";
+        label?: string;
+        percent?: number;
+        selected?: boolean;
+        seriesId?: string;
+        sourceId?: string;
+        synthetic?: boolean;
+        targetId?: string;
+        to?: number;
+        value?: number;
+        values?: Array<{
+                id: string;
+                value: number;
+            }>;
+    }
+    /** Options for {@link BaseApi.describeView}. */
+    export interface DescribeViewOptions {
+        /** Default: "summary". */
+        data?: "none" | "summary" | "visible";
+        /** Maximum number of entries returned by `data: "visible"` (default 100, maximum 1000). */
+        maxItems?: number;
+    }
+    export interface FacetChartViewNavigation {
+        count: number;
+        offset: number;
+        path: Array<string>;
+        type: "facet";
+    }
+    export interface GeoChartViewNavigation {
+        bounds?: IGeoRectangle;
+        type: "geo";
+        zoom?: number;
+    }
     export interface IGeoRectangle {
         east: number;
         north: number;
@@ -25,6 +182,10 @@ declare module ZoomCharts.Configuration {
         public customize(
             /** The name of the theme to be applied, must be one of the values defined in the `$this.themes` static property. */
             name: string): this;
+        /** Returns a versioned, JSON-compatible description of the chart's
+        current semantic view. Calling this method does not update the chart,
+        request data, or expose live internal objects. */
+        public describeView(options?: DescribeViewOptions): ChartViewDescription;
         /** Launches a file download that contains an image or the data of the current state of the chart. 
         
         Note that in some browsers calling this method will send the data to a proxy. When handling sensitive data you should install the proxy 
@@ -419,6 +580,8 @@ declare module ZoomCharts.Configuration {
             }): number;
         dx: number;
         dy: number;
+        /** Relative scale supplied by a native Safari trackpad gesture. */
+        gestureScale: number;
         identifier: string;
         isRightMB: boolean;
         /** Verifies if the original event described by this instance is within a specified distance of the given position. */
@@ -946,7 +1109,11 @@ declare module ZoomCharts.Configuration {
         {@link borderRadius} to keep compact icons circular when text fits. */
         minWidth?: number;
         /** Specifies how the label handles overlap if the label supports
-        configurable overlap strategy. */
+        configurable overlap strategy.
+        GeoChart shape items support this through layer style.item or the
+        individual item's style. Collision checks span all shape layers;
+        earlier painted items reserve space first. Use skip to hide overlaps.
+        Unspecified/none items remain visible and also reserve space. */
         overlapStrategy?: "none" | "skip" | "moveup" | "movedown" | "movevertical";
         /** Padding between item content and item border. */
         padding?: number;
@@ -993,8 +1160,27 @@ declare module ZoomCharts.Configuration {
         /** Visual element of legend entry with appropriate style to a slice color it corresponds. The content of each legend marker is the
         same as info popup appearing while hovering on slice. */
         marker?: BaseSettingsLegendMarker;
+        /** Maximum height of an inline top or bottom legend, including panel
+        margins. If the limit is smaller than the margins, they remain.
+        Null disables the limit. Takes precedence over minHeight. */
+        maxHeight?: number;
+        /** Maximum fraction of the available chart height used by an inline
+        top or bottom legend, including panel margins. Values from 0 to 1
+        are supported. Margins remain if the limit is smaller than them.
+        Null disables the limit. Takes precedence over minHeight. */
+        maxHeightFraction?: number;
         /** Max number of symbols used in one line of text that applies to any legend entry. */
         maxLineSymbols?: number;
+        /** Maximum width of an inline side legend, including panel margins.
+        If the limit is smaller than the margins, the margins remain.
+        Null disables the limit. Takes precedence over minWidth. */
+        maxWidth?: number;
+        /** Maximum fraction of the available chart width used by an inline
+        side legend, including panel margins. Values from 0 to 1 are
+        supported. If the limit is smaller than the panel margins, the
+        margins remain. Null disables the limit. Takes precedence over
+        minWidth. */
+        maxWidthFraction?: number;
         /** Minium height of the legend. */
         minHeight?: number;
         /** Minium width of the legend. */
@@ -1016,6 +1202,10 @@ declare module ZoomCharts.Configuration {
         shouldForceWrapLongText?: boolean;
         /** Whether to hide legend text that is too long to fit in an entry */
         shouldHideLongText?: boolean;
+        /** Show partially visible inline entries while scrolling, shortening
+        their labels to fit the settled page when possible. When false,
+        entries are shown only when they fit completely. */
+        showPartialEntries?: boolean;
         /** Text settings displaying in legend entries. */
         text?: BaseSettingsTextStyle;
         /** Maximum width of the legend. If null, all available horizontal space of chart will be consumed to set as much entries as possible.
@@ -1312,6 +1502,15 @@ declare module ZoomCharts.Configuration {
             };
     }
     export interface BaseSettingsValueAxisTitleStyle extends BaseSettingsLabelStyle {
+        /** Margin away from the axis tick labels, in pixels. Null or omitted uses `margin`. */
+        marginFar?: number;
+        /** Margin toward the axis tick labels, in pixels. Null or omitted uses `margin`. */
+        marginNear?: number;
+        /** Across-axis alignment for outside value axes. "center" places
+        the title between the visible tick labels and the far panel edge
+        after applying marginNear and marginFar as nonnegative padding.
+        Each falls back to margin. The title is hidden if it cannot fit. */
+        position?: "center" | "auto";
         reverseDirection?: boolean;
     }
     export interface FacetChartFacet {
@@ -1444,6 +1643,9 @@ declare module ZoomCharts.Configuration {
         advanced?: FacetChartSettingsAdvanced;
         /** Chart area related settings. */
         area?: FacetChartSettingsArea;
+        /** Experimental category-label placement beside bar/column groups.
+        The default uses the existing facet-axis labels. */
+        categoryLabels?: FacetChartSettingsCategoryLabels;
         /** Default series settings for each series rendering type. Use this to configure all series of specific type to get line
         or column chart or combination of them. */
         chartTypes?: {
@@ -1535,6 +1737,26 @@ declare module ZoomCharts.Configuration {
         fillColor?: string;
         lineColor?: string;
         lineWidth?: number;
+    }
+    /** Experimental category-label layout settings.
+    Plot placements show one name per category, including grouped/stacked columns.
+    Names resolve from the item label, data name, then `facetAxis.labels.text`. */
+    export interface FacetChartSettingsCategoryLabels {
+        /** Finite nonnegative space between the category label and its bar group in plot placement modes. */
+        gap?: number;
+        /** Style for plot category labels, independent of numeric and facet-axis labels.
+        An unspecified angle will use horizontal text for bars and -90 degrees for columns.
+        Explicit angles are screen-relative in both orientations. */
+        labelStyle?: BaseSettingsLabelStyle;
+        /** Category-label placement. The default preserves the existing facet-axis labels.
+        Plot placements replace the facet-axis category labels, independently of numeric labels.
+        They reserve space inside each category slot and can reduce bar widths.
+        Plot labels are independent of `facetAxis.enabled` and `facetAxis.labels.enabled`;
+        axis titles and explicit axis sizes remain in effect.
+        Names are shortened or omitted when space is insufficient or another label occupies the lane.
+        Lines and line markers may pass behind the text. The existing facet-axis hover-tooltip
+        setting controls full-text tooltips for shortened names. */
+        position?: "axis" | "before" | "after";
     }
     export interface FacetChartSettingsData extends PieChartSettingsData {
         /** Load more chart data. */
@@ -3523,7 +3745,7 @@ declare module ZoomCharts.Configuration {
            {@link SettingsComment.iconMarkerPointSeriesId} keep an exact
            position (`none`).
         - `none`: markers always draw at their layout position (may overlap). */
-        markerOverlap?: "default" | "none";
+        markerOverlap?: "none" | "default";
         /** Optional callback that replaces the marker tooltip body.
         Return `null` or `undefined` to keep the default primary and
         secondary text. Return `""` to hide the tooltip. A string is
@@ -3539,6 +3761,12 @@ declare module ZoomCharts.Configuration {
         - `left`: left of the marker, else right
         - `right`: right of the marker, else left */
         markerTooltipPosition?: "top" | "right" | "left" | "bottom";
+        /** Minimum rendered width of chart comment markers in pixels, excluding
+        margins. Markers may extend beyond their data bucket and keep their
+        aspect ratio. Capped at the full size defined by the icon style;
+        does not enlarge naturally smaller icons. Zero preserves bucket-based
+        sizing. Does not affect icons in the comments panel. */
+        minMarkerSize?: number;
         panel?: BaseSettingsChartPanel;
         /** Controls which comments appear in the side panel.
         - `visible` (default): comments whose marker center, shape endpoint,
@@ -4573,7 +4801,7 @@ declare module ZoomCharts.Configuration {
     /** Settings for gravity in the dynamic layout */
     export interface NetChartGravitySettings {
         /** The object affected by the gravity effect in the dynamic layout. */
-        from?: "auto" | "node" | "cluster";
+        from?: "node" | "auto" | "cluster";
         /** How to find the center of the object which is affected by gravity. Only used if `from="cluster"`. Only non-locked nodes will be used to calculate the
         center. */
         fromCenter?: "weighted" | "geometric";
@@ -4583,7 +4811,7 @@ declare module ZoomCharts.Configuration {
         further away from the center, so the result of a negative value will be uncontrolled, exponential expansion. Setting to 0 disables gravity entirely. */
         strength?: number;
         /** The object to which the gravity attracts the affected object. */
-        to?: "cluster" | "nearestLockedNode" | "clusterLockedNodes" | "graph" | "graphLockedNodes";
+        to?: "graph" | "cluster" | "nearestLockedNode" | "clusterLockedNodes" | "graphLockedNodes";
         /** How to find the center of the object to which the gravity attacts. Not used if `to="nearestLockedNode"`. */
         toCenter?: "weighted" | "geometric";
     }
@@ -4758,6 +4986,16 @@ declare module ZoomCharts.Configuration {
             event: BaseMouseEvent, args: NetChartChartClickEventArguments) => void;
     }
     export interface NetChartSettingsInteraction extends ItemsChartSettingsInteraction {
+        /** Move the chart by dragging, or optionally by scrolling a wheel or trackpad. */
+        panning?: {
+            /** Enables/disables chart panning. */
+            enabled?: boolean;
+            /** Pan horizontally and vertically with wheel or two-finger trackpad scrolling.
+            Defaults to false to preserve wheel zoom. Requires panning.enabled.
+            When enabled, Ctrl/Meta-wheel and trackpad pinch zoom if zooming.wheel is enabled.
+            Ordinary mouse wheels also pan. Touchscreen gestures are unchanged. */
+            wheel?: boolean;
+        };
         /** The ability to rotate the chart with the pinch gesture, using 2 fingers */
         rotation?: {
             /** Enables/disables chart rotation via the multitouch gesture events */
@@ -5571,7 +5809,7 @@ declare module ZoomCharts.Configuration {
         labelOffset?: number;
         labelPosition?: "position" | "endPosition" | "midPosition";
         labelStyle?: BaseSettingsLabelStyle;
-        mode?: "arrow" | "line" | "tick" | "none";
+        mode?: "none" | "arrow" | "line" | "tick";
         position?: number;
         tickLength?: number;
     }
@@ -6476,6 +6714,25 @@ declare module ZoomCharts.Configuration {
                 to: number;
             };
     }
+    export interface NetChartViewNavigation {
+        expandedNodes: Array<string>;
+        focusedNodes: Array<string>;
+        hiddenNodes: Array<string>;
+        mode: "manual" | "showall" | "focusnodes";
+        type: "network";
+    }
+    export interface PieChartViewNavigation {
+        count: number;
+        offset: number;
+        path: Array<string>;
+        type: "pie";
+    }
+    export interface TimeChartViewNavigation {
+        displayUnit: string;
+        from: number;
+        to: number;
+        type: "time";
+    }
     /* tslint:enable */
 }
 
@@ -7117,6 +7374,208 @@ declare module ZoomCharts {
         west: number;
         north: number;
         south: number;
+    }
+
+    /** Options for {@link BaseApi.describeView}. */
+    export interface DescribeViewOptions {
+        /** Default: "summary". */
+        data?: "none" | "summary" | "visible";
+        /** Maximum number of entries returned by `data: "visible"` (default 100, maximum 1000). */
+        maxItems?: number;
+    }
+
+    /** Current chart lifecycle state associated with a view description. */
+    export interface ChartViewStatus {
+        ready: boolean;
+        loading: boolean;
+        animating: boolean;
+        dataComplete?: boolean;
+    }
+
+    /** A stable reference to a selected chart object. */
+    export interface ChartViewItemReference {
+        kind: "slice" | "facetItem" | "node" | "link" | "shape";
+        id: string;
+    }
+
+    /** Normalized selection state. */
+    export interface ChartViewSelection {
+        items?: ChartViewItemReference[];
+        /** Start of a selected time range, as a Unix timestamp in milliseconds. */
+        from?: number;
+        /** End of a selected time range, as a Unix timestamp in milliseconds. */
+        to?: number;
+    }
+
+    export interface PieChartViewNavigation {
+        type: "pie";
+        path: string[];
+        offset: number;
+        count: number;
+    }
+
+    export interface TimeChartViewNavigation {
+        type: "time";
+        from: number;
+        to: number;
+        displayUnit: string;
+    }
+
+    export interface FacetChartViewNavigation {
+        type: "facet";
+        path: string[];
+        offset: number;
+        count: number;
+    }
+
+    export interface NetChartViewNavigation {
+        type: "network";
+        mode: "manual" | "showall" | "focusnodes";
+        focusedNodes: string[];
+        expandedNodes: string[];
+        hiddenNodes: string[];
+    }
+
+    export interface GeoChartViewNavigation {
+        type: "geo";
+        bounds?: IGeoRectangle;
+        zoom?: number;
+    }
+
+    export type ChartViewNavigation = PieChartViewNavigation
+        | TimeChartViewNavigation
+        | FacetChartViewNavigation
+        | NetChartViewNavigation
+        | GeoChartViewNavigation;
+
+    /** The current navigation portion of a chart view. */
+    export interface ChartViewState {
+        navigation: ChartViewNavigation;
+    }
+
+    /** A series that contributes to, or is configured for, the current view. */
+    export interface ChartViewSeries {
+        id: string;
+        name?: string;
+        type?: string;
+        visible: boolean;
+        invisible?: boolean;
+        valueAxisId?: string;
+        unitName?: string;
+        shownInLegend?: boolean;
+    }
+
+    /** A value axis relevant to the current view. */
+    export interface ChartViewAxis {
+        id: string;
+        enabled: boolean;
+        position?: string;
+        logScale?: boolean;
+    }
+
+    /** An effective visibility state for a configured item class. */
+    export interface ChartViewClass {
+        kind: "node" | "link";
+        id: string;
+        name?: string;
+        visible: boolean;
+        shownInLegend: boolean;
+    }
+
+    /** Observable configuration state of a chart filter. */
+    export interface ChartViewFilter {
+        id: string;
+        active: boolean;
+        descriptionAvailable: boolean;
+    }
+
+    /** A category represented by the active PieChart view. */
+    export interface ChartViewCategory {
+        id: string;
+        name?: string;
+        synthetic: boolean;
+        visible: boolean;
+    }
+
+    /** Structural state that affects interpretation of the current view. */
+    export interface ChartViewStructure {
+        legendEnabled?: boolean;
+        series?: ChartViewSeries[];
+        axes?: ChartViewAxis[];
+        categories?: ChartViewCategory[];
+        classes?: ChartViewClass[];
+        filters?: ChartViewFilter[];
+    }
+
+    /** Summary statistics for one displayed numeric series. */
+    export interface ChartViewSeriesSummary {
+        id: string;
+        count: number;
+        min?: number;
+        max?: number;
+        sum?: number;
+    }
+
+    /** Bounded summary of data represented by the current view. */
+    export interface ChartViewDataSummary {
+        mode: "summary";
+        /** The population represented by the summary. */
+        population: "displayed" | "graph";
+        itemCount: number;
+        series?: ChartViewSeriesSummary[];
+        nodeCount?: number;
+        linkCount?: number;
+        aggregated?: boolean;
+    }
+
+    /** A safe semantic projection of one mark represented by the current view. */
+    export interface ChartViewVisibleItem {
+        kind: "time" | "slice" | "facetItem" | "node" | "link" | "shape";
+        id: string;
+        label?: string;
+        seriesId?: string;
+        value?: number;
+        percent?: number;
+        from?: number;
+        to?: number;
+        values?: { id: string; value: number }[];
+        synthetic?: boolean;
+        aggregated?: boolean;
+        selected?: boolean;
+        focused?: boolean;
+        expanded?: boolean;
+        invisible?: boolean;
+        classes?: string[];
+        sourceId?: string;
+        targetId?: string;
+        inViewport?: boolean;
+    }
+
+    /** A bounded list of safe semantic projections of current chart marks. */
+    export interface ChartViewVisibleData {
+        mode: "visible";
+        population: "displayed" | "graph";
+        itemCount: number;
+        returnedCount: number;
+        truncated: boolean;
+        truncationReason?: "maxItems";
+        items: ChartViewVisibleItem[];
+    }
+
+    /**
+     * A versioned, JSON-compatible description of the current semantic chart
+     * view. It contains no live chart or data object references.
+     */
+    export interface ChartViewDescription {
+        schemaVersion: "1.0";
+        chartType: "PieChart" | "TimeChart" | "FacetChart" | "NetChart" | "GeoChart";
+        /** Monotonically increasing within one chart instance. */
+        revision: number;
+        status: ChartViewStatus;
+        view: ChartViewState;
+        selection?: ChartViewSelection;
+        structure?: ChartViewStructure;
+        data?: ChartViewDataSummary | ChartViewVisibleData;
     }
 
     export interface IColor {
